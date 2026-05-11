@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Workspace</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #161821;
+  --surface2: #1e2130;
+  --surface3: #252840;
+  --border: #2a2d45;
+  --border2: #353860;
+  --accent: #6c63ff;
+  --accent-h: #8b83ff;
+  --accent-dim: rgba(108,99,255,0.12);
+  --green: #22c55e;
+  --red: #ef4444;
+  --yellow: #f59e0b;
+  --text: #e4e5f0;
+  --text-2: #9ca0bc;
+  --text-3: #5a5e7a;
+  --radius: 10px;
+  --user-bubble: #1e2550;
+  --user-border: #2e3570;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* ───── Layout ───── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ───── Sidebar ───── */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width 0.2s, min-width 0.2s;
+}
+.sidebar.collapsed { width: 0; min-width: 0; border-right: none; }
+
+.sidebar-top {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.app-brand {
+  display: flex; align-items: center; gap: 9px;
+  padding: 4px 4px 8px;
+}
+.brand-icon {
+  width: 28px; height: 28px;
+  background: var(--accent);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.brand-name { font-size: 14px; font-weight: 700; letter-spacing: -0.3px; }
+.brand-sub { font-size: 10px; color: var(--text-3); letter-spacing: 0.4px; text-transform: uppercase; }
+
+.btn-new-chat {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 9px 12px;
+  background: var(--accent);
+  border: none; border-radius: 8px;
+  color: #fff; font-size: 13px; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-new-chat:hover { background: var(--accent-h); }
+.btn-new-chat:active { transform: scale(0.98); }
+
+.sidebar-search {
+  padding: 0 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-search input {
+  width: 100%; padding: 7px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px; color: var(--text);
+  font-size: 13px; font-family: inherit; outline: none;
+  transition: border-color 0.2s;
+}
+.sidebar-search input:focus { border-color: var(--accent); }
+.sidebar-search input::placeholder { color: var(--text-3); }
+
+.conv-list {
+  flex: 1; overflow-y: auto;
+  padding: 8px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.conv-group-label {
+  font-size: 10px; font-weight: 700;
+  color: var(--text-3); text-transform: uppercase;
+  letter-spacing: 0.8px; padding: 8px 6px 4px;
+}
+.conv-item {
+  display: flex; align-items: center; gap: 0;
+  border-radius: 7px; cursor: pointer;
+  transition: background 0.12s;
+  position: relative;
+}
+.conv-item:hover { background: var(--surface2); }
+.conv-item.active { background: var(--accent-dim); }
+.conv-item-inner {
+  flex: 1; padding: 8px 10px;
+  min-width: 0;
+}
+.conv-title {
+  font-size: 13px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--text);
+}
+.conv-item.active .conv-title { color: var(--accent-h); }
+.conv-meta { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.conv-delete {
+  width: 28px; height: 28px; flex-shrink: 0;
+  display: none; align-items: center; justify-content: center;
+  background: none; border: none;
+  color: var(--text-3); font-size: 13px; cursor: pointer;
+  border-radius: 5px; margin-right: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+.conv-item:hover .conv-delete { display: flex; }
+.conv-delete:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+
+.sidebar-bottom {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.sidebar-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 7px; cursor: pointer;
+  background: none; border: none; color: var(--text-2);
+  font-size: 13px; font-family: inherit; width: 100%;
+  transition: background 0.12s, color 0.12s;
+}
+.sidebar-btn:hover { background: var(--surface2); color: var(--text); }
+.sidebar-btn .sb-icon { font-size: 15px; width: 20px; text-align: center; }
+
+/* ───── Main ───── */
+.main {
+  flex: 1; display: flex; flex-direction: column;
+  overflow: hidden; min-width: 0;
+}
+
+/* ───── Top bar ───── */
+.topbar {
+  height: 52px; flex-shrink: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 10px;
+}
+.topbar-toggle {
+  background: none; border: none; color: var(--text-2);
+  cursor: pointer; font-size: 18px; padding: 4px;
+  border-radius: 5px; transition: color 0.15s, background 0.15s;
+  line-height: 1;
+}
+.topbar-toggle:hover { color: var(--text); background: var(--surface2); }
+.topbar-title {
+  flex: 1; font-size: 14px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-title.editing {
+  border-bottom: 1px solid var(--accent); outline: none;
+}
+.topbar-actions { display: flex; align-items: center; gap: 6px; }
+.tb-btn {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text-2); font-size: 12px; font-family: inherit;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  transition: all 0.12s; white-space: nowrap;
+}
+.tb-btn:hover { color: var(--text); border-color: var(--border2); }
+.tb-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent-h); }
+
+/* Model selector */
+.model-select {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text-2); font-size: 12px; font-family: inherit;
+  padding: 5px 8px; border-radius: 6px; cursor: pointer;
+  outline: none; appearance: none; transition: all 0.12s;
+}
+.model-select:focus { border-color: var(--accent); color: var(--text); }
+
+/* API status */
+.api-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--text-3); transition: background 0.3s;
+  cursor: pointer; flex-shrink: 0;
+}
+.api-dot.connected { background: var(--green); }
+
+/* ───── Messages ───── */
+.messages-wrap {
+  flex: 1; overflow-y: auto;
+  scroll-behavior: smooth;
+}
+.messages-inner {
+  max-width: 780px; margin: 0 auto;
+  padding: 24px 20px 8px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+
+/* Empty state */
+.empty-state {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; padding: 40px 20px; text-align: center;
+}
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.6; }
+.empty-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.empty-sub { font-size: 14px; color: var(--text-2); max-width: 360px; line-height: 1.6; }
+.empty-templates {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  justify-content: center; margin-top: 24px; max-width: 500px;
+}
+.tpl-chip {
+  padding: 8px 16px; border-radius: 20px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text-2); font-size: 13px; cursor: pointer;
+  transition: all 0.15s; font-family: inherit;
+}
+.tpl-chip:hover { border-color: var(--accent); color: var(--accent-h); background: var(--accent-dim); }
+
+/* Message bubbles */
+.msg { display: flex; flex-direction: column; gap: 4px; }
+.msg.user { align-items: flex-end; }
+.msg.assistant { align-items: flex-start; }
+
+.msg-role {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text-3);
+  padding: 0 4px; margin-bottom: 2px;
+}
+.msg.user .msg-role { color: #7b85cc; }
+
+.msg-bubble {
+  max-width: 85%; padding: 12px 16px;
+  border-radius: 12px; font-size: 14px; line-height: 1.7;
+  position: relative;
+}
+.msg.user .msg-bubble {
+  background: var(--user-bubble);
+  border: 1px solid var(--user-border);
+  border-bottom-right-radius: 3px;
+  white-space: pre-wrap; word-wrap: break-word;
+}
+.msg.assistant .msg-bubble {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 3px;
+  width: 100%;
+}
+
+/* Markdown rendering */
+.msg-bubble h1, .msg-bubble h2, .msg-bubble h3 {
+  font-weight: 700; margin: 14px 0 6px;
+  line-height: 1.3; color: var(--text);
+}
+.msg-bubble h1 { font-size: 18px; }
+.msg-bubble h2 { font-size: 16px; }
+.msg-bubble h3 { font-size: 14px; }
+.msg-bubble h1:first-child, .msg-bubble h2:first-child, .msg-bubble h3:first-child { margin-top: 0; }
+.msg-bubble p { margin: 0 0 10px; }
+.msg-bubble p:last-child { margin-bottom: 0; }
+.msg-bubble ul, .msg-bubble ol { padding-left: 20px; margin: 6px 0 10px; }
+.msg-bubble li { margin: 3px 0; }
+.msg-bubble strong { font-weight: 700; color: var(--text); }
+.msg-bubble em { font-style: italic; color: var(--text-2); }
+.msg-bubble code {
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 4px; padding: 1px 5px;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 12px; color: #c4b5fd;
+}
+.msg-bubble pre {
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 16px;
+  overflow-x: auto; margin: 10px 0;
+}
+.msg-bubble pre code {
+  background: none; border: none; padding: 0;
+  font-size: 13px; color: #c4b5fd; line-height: 1.6;
+}
+.msg-bubble blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 14px; margin: 8px 0;
+  color: var(--text-2);
+}
+.msg-bubble a { color: var(--accent-h); text-decoration: none; }
+.msg-bubble a:hover { text-decoration: underline; }
+.msg-bubble hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+/* Streaming cursor */
+.cursor {
+  display: inline-block; width: 2px; height: 1em;
+  background: var(--accent-h); vertical-align: middle;
+  animation: blink 0.7s step-end infinite; margin-left: 2px;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Message actions */
+.msg-actions {
+  display: none; gap: 4px; padding: 0 2px;
+}
+.msg:hover .msg-actions { display: flex; }
+.msg-act-btn {
+  background: none; border: 1px solid transparent;
+  color: var(--text-3); font-size: 11px; cursor: pointer;
+  padding: 3px 8px; border-radius: 5px;
+  font-family: inherit; transition: all 0.12s;
+}
+.msg-act-btn:hover { color: var(--text-2); border-color: var(--border); background: var(--surface2); }
+
+/* Thinking indicator */
+.thinking {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; border-bottom-left-radius: 3px;
+  font-size: 13px; color: var(--text-3);
+}
+.thinking-dots span {
+  display: inline-block; width: 5px; height: 5px;
+  background: var(--text-3); border-radius: 50%;
+  animation: bounce 1.2s ease-in-out infinite;
+  margin: 0 1px;
+}
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+
+/* ───── Input area ───── */
+.input-area {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 12px 16px 14px;
+}
+.input-inner { max-width: 780px; margin: 0 auto; }
+
+/* Template chips above input */
+.template-strip {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 10px; align-items: center;
+}
+.template-strip-label { font-size: 11px; color: var(--text-3); flex-shrink: 0; }
+.tpl-strip-chip {
+  padding: 4px 10px; border-radius: 5px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text-3); font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: all 0.12s; font-family: inherit;
+  white-space: nowrap;
+}
+.tpl-strip-chip:hover { border-color: var(--accent); color: var(--accent-h); }
+
+/* Input box */
+.input-box {
+  display: flex; gap: 10px; align-items: flex-end;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 10px 10px 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(108,99,255,0.1);
+}
+#msgInput {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font-size: 14px; font-family: inherit;
+  line-height: 1.6; resize: none;
+  max-height: 200px; min-height: 24px;
+  overflow-y: auto;
+}
+#msgInput::placeholder { color: var(--text-3); }
+.send-btn {
+  width: 34px; height: 34px; flex-shrink: 0;
+  background: var(--accent); border: none; border-radius: 8px;
+  color: #fff; font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s, transform 0.1s;
+}
+.send-btn:hover:not(:disabled) { background: var(--accent-h); }
+.send-btn:active:not(:disabled) { transform: scale(0.94); }
+.send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.send-btn.stop { background: var(--red); }
+
+.input-footer {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 8px; padding: 0 2px;
+  font-size: 11px; color: var(--text-3);
+}
+.input-footer kbd {
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 3px; padding: 1px 5px; font-size: 10px;
+}
+
+/* ───── Memory panel ───── */
+.memory-panel {
+  width: 300px; min-width: 300px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  transition: width 0.2s, min-width 0.2s;
+}
+.memory-panel.collapsed { width: 0; min-width: 0; border-left: none; }
+.memory-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.memory-header-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600;
+}
+.memory-header-title .badge {
+  font-size: 10px; background: var(--accent-dim); color: var(--accent-h);
+  border: 1px solid rgba(108,99,255,0.3);
+  border-radius: 4px; padding: 1px 6px;
+}
+.memory-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.memory-section-title {
+  font-size: 11px; font-weight: 700; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px;
+}
+.memory-textarea {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 13px;
+  font-family: inherit; padding: 10px 12px; resize: vertical;
+  min-height: 120px; outline: none; line-height: 1.6;
+  transition: border-color 0.2s;
+}
+.memory-textarea:focus { border-color: var(--accent); }
+.memory-save-btn {
+  width: 100%; padding: 9px; background: var(--accent);
+  border: none; border-radius: 7px; color: #fff;
+  font-size: 13px; font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: background 0.15s;
+}
+.memory-save-btn:hover { background: var(--accent-h); }
+.memory-info {
+  font-size: 12px; color: var(--text-3); line-height: 1.5;
+  background: var(--surface2); border-radius: 7px; padding: 10px 12px;
+  border: 1px solid var(--border);
+}
+
+/* ───── Modal ───── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7); z-index: 100;
+  align-items: center; justify-content: center; padding: 20px;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px; width: 100%; max-width: 460px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.modal h2 { font-size: 18px; margin-bottom: 6px; }
+.modal p { font-size: 13px; color: var(--text-2); margin-bottom: 18px; line-height: 1.5; }
+.modal label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 6px; font-weight: 500; }
+.modal input, .modal select {
+  width: 100%; padding: 10px 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 14px;
+  font-family: inherit; outline: none;
+  transition: border-color 0.2s;
+}
+.modal input:focus, .modal select:focus { border-color: var(--accent); }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+.modal-btn {
+  padding: 9px 20px; border-radius: 7px; font-size: 13px;
+  font-weight: 600; font-family: inherit; cursor: pointer; border: none;
+  transition: all 0.15s;
+}
+.modal-btn-primary { background: var(--accent); color: #fff; }
+.modal-btn-primary:hover { background: var(--accent-h); }
+.modal-btn-secondary {
+  background: var(--surface2); color: var(--text-2);
+  border: 1px solid var(--border);
+}
+.modal-btn-secondary:hover { color: var(--text); border-color: var(--border2); }
+
+/* ───── Toast ───── */
+#toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 16px;
+  font-size: 13px; font-weight: 500; z-index: 200;
+  transform: translateY(50px); opacity: 0;
+  transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events: none; max-width: 260px;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+#toast.ok { border-color: var(--green); color: var(--green); }
+#toast.err { border-color: var(--red); color: var(--red); }
+
+/* ───── Scrollbars ───── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+
+/* ───── Mobile ───── */
+@media (max-width: 680px) {
+  .sidebar { position: absolute; left: 0; top: 0; bottom: 0; z-index: 50; }
+  .sidebar.collapsed { transform: translateX(-100%); width: 260px; min-width: 260px; }
+  .memory-panel { display: none; }
+  .topbar-actions .tb-btn span { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ─── Sidebar ─── -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-top">
+    <div class="app-brand">
+      <div class="brand-icon">✦</div>
+      <div>
+        <div class="brand-name">Claude Workspace</div>
+        <div class="brand-sub">Personal · API</div>
+      </div>
+    </div>
+    <button class="btn-new-chat" onclick="newConversation()">
+      <span>＋</span> New conversation
+    </button>
+  </div>
+  <div class="sidebar-search">
+    <input type="text" id="searchInput" placeholder="Search conversations…" oninput="filterConversations()">
+  </div>
+  <div class="conv-list" id="convList"></div>
+  <div class="sidebar-bottom">
+    <button class="sidebar-btn" onclick="openMemoryPanel()">
+      <span class="sb-icon">🧠</span> Memory
+    </button>
+    <button class="sidebar-btn" onclick="openApiModal()">
+      <span class="sb-icon">🔑</span> API Key
+    </button>
+    <button class="sidebar-btn" onclick="exportAll()">
+      <span class="sb-icon">⬇</span> Export all
+    </button>
+  </div>
+</div>
+
+<!-- ─── Main ─── -->
+<div class="main">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <button class="topbar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Toggle sidebar">☰</button>
+    <div class="topbar-title" id="convTitle">New conversation</div>
+    <div class="topbar-actions">
+      <select class="model-select" id="modelSelect">
+        <option value="claude-haiku-4-5-20251001">Haiku 4.5</option>
+        <option value="claude-sonnet-4-6" selected>Sonnet 4.6</option>
+        <option value="claude-opus-4-6">Opus 4.6</option>
+      </select>
+      <button class="tb-btn" id="memoryBtn" onclick="toggleMemoryPanel()" title="Memory">
+        🧠 <span>Memory</span>
+      </button>
+      <div class="api-dot" id="apiDot" onclick="openApiModal()" title="API key settings"></div>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="messages-wrap" id="messagesWrap">
+    <div class="messages-inner" id="messagesInner">
+      <!-- empty state shown here -->
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <div class="input-inner">
+      <div class="template-strip">
+        <span class="template-strip-label">Quick:</span>
+        <button class="tpl-strip-chip" onclick="useTemplate('yt_script')">🎬 YT Script</button>
+        <button class="tpl-strip-chip" onclick="useTemplate('yt_title')">✏️ Titles & hooks</button>
+        <button class="tpl-strip-chip" onclick="useTemplate('yt_research')">🔍 Research topic</button>
+        <button class="tpl-strip-chip" onclick="useTemplate('yt_desc')">📋 Description</button>
+        <button class="tpl-strip-chip" onclick="useTemplate('general')">💬 General</button>
+      </div>
+      <div class="input-box">
+        <textarea id="msgInput" rows="1" placeholder="Message Claude… (⌘↵ to send)"
+          oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="handleSend()">↑</button>
+      </div>
+      <div class="input-footer">
+        <span id="tokenEstimate"></span>
+        <span><kbd>⌘</kbd>+<kbd>↵</kbd> send · <kbd>↵</kbd> new line</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ─── Memory panel ─── -->
+<div class="memory-panel collapsed" id="memoryPanel">
+  <div class="memory-header">
+    <div class="memory-header-title">
+      🧠 Memory
+      <span class="badge">GLOBAL</span>
+    </div>
+    <button class="topbar-toggle" onclick="toggleMemoryPanel()">✕</button>
+  </div>
+  <div class="memory-body">
+    <div>
+      <div class="memory-section-title">Persistent context</div>
+      <div class="memory-info">
+        This is added to every conversation's system prompt — like Claude Projects. Use it to store your channel info, preferences, or anything Claude should always know.
+      </div>
+    </div>
+    <div>
+      <div class="memory-section-title">Memory</div>
+      <textarea class="memory-textarea" id="memoryText" rows="8"
+        placeholder="e.g. I run a finance YouTube channel for teens and young adults (16–28). My channel tone is casual and relatable. My name is Zack. Always write scripts in spoken-word style with no markdown. My ElevenLabs voice persona is slightly energetic and warm."></textarea>
+      <button class="memory-save-btn" onclick="saveMemory()">Save memory</button>
+    </div>
+    <div>
+      <div class="memory-section-title">System prompt (this conversation)</div>
+      <textarea class="memory-textarea" id="convSystemPrompt" rows="4"
+        placeholder="Optional: extra instructions just for this conversation…"
+        style="min-height:80px"></textarea>
+    </div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- API modal -->
+<div class="overlay" id="apiModal">
+  <div class="modal">
+    <h2>🔑 Claude API Key</h2>
+    <p>Stored only in this browser's localStorage — never leaves your device. Get your key at <strong>console.anthropic.com</strong> → API Keys.</p>
+    <label>API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-…" autocomplete="off">
+    <div style="margin-top:14px">
+      <label>Default model</label>
+      <select id="modalModelSelect">
+        <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 — fastest, cheapest (~$0.01/script)</option>
+        <option value="claude-sonnet-4-6" selected>Claude Sonnet 4.6 — best balance (recommended)</option>
+        <option value="claude-opus-4-6">Claude Opus 4.6 — most capable</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-secondary" onclick="closeApiModal()">Cancel</button>
+      <button class="modal-btn modal-btn-primary" onclick="saveApiKey()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// State
+// ═══════════════════════════════════════════════════
+let conversations = [];
+let currentId = null;
+let isGenerating = false;
+let abortController = null;
+let sidebarOpen = true;
+let memoryPanelOpen = false;
+
+const DEFAULT_MEMORY = `I run a finance education YouTube channel targeting teens and young adults (16–28 years old). My goal is mostly automated video production. When writing scripts, always use spoken-word style with no markdown formatting — the output will be read aloud by text-to-speech. Keep language casual, relatable, and jargon-free.`;
+
+// ═══════════════════════════════════════════════════
+// Templates
+// ═══════════════════════════════════════════════════
+const TEMPLATES = {
+  yt_script: `Write a YouTube script about: [TOPIC]
+
+Target audience: teens and young adults (16–28)
+Length: 6–9 minutes (700–1100 words)
+Tone: casual and conversational
+Hook style: shocking stat or relatable pain point
+
+Include: Hook → Why It Matters → Core Explainer → Action Steps → Common Mistakes → CTA
+
+Write in pure spoken word — no bullet points, no markdown, no headers except section labels in ALL CAPS. This will be read aloud.`,
+
+  yt_title: `Generate 10 YouTube title options and 5 hook scripts (first 30 seconds) for a video about: [TOPIC]
+
+For titles: mix curiosity gaps, numbers, and relatable pain points. Target: teens and young adults.
+For hooks: each should be different — try shocking stat, relatable story, bold question, myth bust, and relatable pain.`,
+
+  yt_research: `Research this finance topic for a YouTube video targeted at teens and young adults: [TOPIC]
+
+Give me:
+1. The most surprising / counterintuitive fact about this topic
+2. Why it matters specifically to 16–28 year olds right now
+3. 3 common misconceptions to bust
+4. The single most important actionable takeaway
+5. 5 related video ideas that would perform well in this niche`,
+
+  yt_desc: `Write a YouTube video description for a video titled: [TITLE]
+
+Include: 2-3 sentence hook, key points covered (as short bullets), a CTA to subscribe, and 15 relevant hashtags. Keep it natural and conversational, not spammy.`,
+
+  general: ''
+};
+
+// ═══════════════════════════════════════════════════
+// Init
+// ═══════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  updateApiDot();
+  renderConvList();
+  if (conversations.length > 0) {
+    loadConversation(conversations[0].id);
+  } else {
+    showEmptyState();
+  }
+  // Load memory
+  const mem = localStorage.getItem('claude_memory') || DEFAULT_MEMORY;
+  document.getElementById('memoryText').value = mem;
+});
+
+// ═══════════════════════════════════════════════════
+// Persistence
+// ═══════════════════════════════════════════════════
+function loadState() {
+  try {
+    conversations = JSON.parse(localStorage.getItem('claude_convs') || '[]');
+  } catch { conversations = []; }
+}
+
+function saveState() {
+  localStorage.setItem('claude_convs', JSON.stringify(conversations));
+}
+
+function getCurrentConv() {
+  return conversations.find(c => c.id === currentId);
+}
+
+// ═══════════════════════════════════════════════════
+// Conversations
+// ═══════════════════════════════════════════════════
+function newConversation() {
+  const id = Date.now().toString();
+  const conv = {
+    id,
+    title: 'New conversation',
+    messages: [],
+    model: document.getElementById('modelSelect').value,
+    systemPrompt: '',
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  conversations.unshift(conv);
+  saveState();
+  loadConversation(id);
+  renderConvList();
+  document.getElementById('msgInput').focus();
+}
+
+function loadConversation(id) {
+  currentId = id;
+  const conv = getCurrentConv();
+  if (!conv) return;
+
+  document.getElementById('convTitle').textContent = conv.title;
+  document.getElementById('modelSelect').value = conv.model || 'claude-sonnet-4-6';
+  document.getElementById('convSystemPrompt').value = conv.systemPrompt || '';
+
+  renderMessages();
+  highlightActiveConv();
+}
+
+function deleteConversation(id, e) {
+  e.stopPropagation();
+  conversations = conversations.filter(c => c.id !== id);
+  saveState();
+  if (currentId === id) {
+    currentId = null;
+    if (conversations.length > 0) {
+      loadConversation(conversations[0].id);
+    } else {
+      showEmptyState();
+    }
+  }
+  renderConvList();
+  showToast('Conversation deleted');
+}
+
+function highlightActiveConv() {
+  document.querySelectorAll('.conv-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.id === currentId);
+  });
+}
+
+function renameConv(id) {
+  const conv = conversations.find(c => c.id === id);
+  if (!conv) return;
+  const name = prompt('Rename conversation:', conv.title);
+  if (name && name.trim()) {
+    conv.title = name.trim();
+    saveState();
+    renderConvList();
+    if (currentId === id) document.getElementById('convTitle').textContent = conv.title;
+  }
+}
+
+// Auto-name: use first 55 chars of first user message
+function autoName(conv) {
+  if (conv.title !== 'New conversation') return;
+  const first = conv.messages.find(m => m.role === 'user');
+  if (!first) return;
+  conv.title = first.content.trim().slice(0, 55) + (first.content.length > 55 ? '…' : '');
+  document.getElementById('convTitle').textContent = conv.title;
+  renderConvList();
+}
+
+// ═══════════════════════════════════════════════════
+// Render conversation list
+// ═══════════════════════════════════════════════════
+function filterConversations() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  renderConvList(q);
+}
+
+function renderConvList(q = '') {
+  const el = document.getElementById('convList');
+  const filtered = q
+    ? conversations.filter(c => c.title.toLowerCase().includes(q) ||
+        c.messages.some(m => m.content.toLowerCase().includes(q)))
+    : conversations;
+
+  if (!filtered.length) {
+    el.innerHTML = `<div style="font-size:13px;color:var(--text-3);padding:16px 8px;text-align:center">
+      ${q ? 'No results' : 'No conversations yet'}
+    </div>`;
+    return;
+  }
+
+  // Group by Today / Yesterday / Older
+  const now = Date.now();
+  const DAY = 86400000;
+  const groups = { Today: [], Yesterday: [], 'This week': [], Older: [] };
+  filtered.forEach(c => {
+    const age = now - c.updatedAt;
+    if (age < DAY) groups.Today.push(c);
+    else if (age < 2 * DAY) groups.Yesterday.push(c);
+    else if (age < 7 * DAY) groups['This week'].push(c);
+    else groups.Older.push(c);
+  });
+
+  let html = '';
+  for (const [label, items] of Object.entries(groups)) {
+    if (!items.length) continue;
+    html += `<div class="conv-group-label">${label}</div>`;
+    items.forEach(c => {
+      const msgCount = c.messages.length;
+      html += `<div class="conv-item${c.id === currentId ? ' active' : ''}" data-id="${c.id}"
+        onclick="loadConversation('${c.id}')" ondblclick="renameConv('${c.id}')">
+        <div class="conv-item-inner">
+          <div class="conv-title">${escHtml(c.title)}</div>
+          <div class="conv-meta">${msgCount ? msgCount + ' messages' : 'Empty'}</div>
+        </div>
+        <button class="conv-delete" onclick="deleteConversation('${c.id}', event)" title="Delete">✕</button>
+      </div>`;
+    });
+  }
+  el.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════
+// Render messages
+// ═══════════════════════════════════════════════════
+function renderMessages() {
+  const conv = getCurrentConv();
+  const wrap = document.getElementById('messagesInner');
+
+  if (!conv || !conv.messages.length) {
+    showEmptyState();
+    return;
+  }
+
+  wrap.innerHTML = conv.messages.map((m, i) => renderMessage(m, i)).join('');
+  scrollToBottom();
+}
+
+function renderMessage(msg, idx) {
+  const content = msg.role === 'assistant' ? renderMarkdown(msg.content) : `<p>${escHtml(msg.content).replace(/\n/g, '<br>')}</p>`;
+  return `<div class="msg ${msg.role}">
+    <div class="msg-role">${msg.role === 'user' ? 'You' : 'Claude'}</div>
+    <div class="msg-bubble">${content}</div>
+    <div class="msg-actions">
+      <button class="msg-act-btn" onclick="copyMsg(${idx})">Copy</button>
+      ${msg.role === 'user' ? `<button class="msg-act-btn" onclick="editMsg(${idx})">Edit</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function showEmptyState() {
+  document.getElementById('messagesInner').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">✦</div>
+      <div class="empty-title">What are we working on?</div>
+      <div class="empty-sub">Ask anything, or use a quick template to get started with your YouTube pipeline.</div>
+      <div class="empty-templates">
+        <button class="tpl-chip" onclick="useTemplate('yt_script')">🎬 Write a YouTube script</button>
+        <button class="tpl-chip" onclick="useTemplate('yt_title')">✏️ Generate titles & hooks</button>
+        <button class="tpl-chip" onclick="useTemplate('yt_research')">🔍 Research a topic</button>
+        <button class="tpl-chip" onclick="useTemplate('yt_desc')">📋 Write a description</button>
+        <button class="tpl-chip" onclick="focusInput()">💬 Start chatting</button>
+      </div>
+    </div>`;
+}
+
+function scrollToBottom(smooth = true) {
+  const wrap = document.getElementById('messagesWrap');
+  wrap.scrollTo({ top: wrap.scrollHeight, behavior: smooth ? 'smooth' : 'instant' });
+}
+
+// ═══════════════════════════════════════════════════
+// Send message
+// ═══════════════════════════════════════════════════
+async function handleSend() {
+  if (isGenerating) {
+    stopGeneration();
+    return;
+  }
+
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const key = localStorage.getItem('claude_api_key');
+  if (!key) { openApiModal(); return; }
+
+  if (!currentId) {
+    newConversation();
+  }
+
+  const conv = getCurrentConv();
+  if (!conv) return;
+
+  // Add user message
+  conv.messages.push({ role: 'user', content: text });
+  conv.updatedAt = Date.now();
+  conv.model = document.getElementById('modelSelect').value;
+  autoName(conv);
+  saveState();
+  renderMessages();
+
+  // Clear input
+  input.value = '';
+  autoResize(input);
+
+  // Stream response
+  await streamResponse(conv, key);
+}
+
+async function streamResponse(conv, key) {
+  isGenerating = true;
+  abortController = new AbortController();
+  setSendBtn(true);
+
+  // Add placeholder
+  const placeholder = { role: 'assistant', content: '' };
+  conv.messages.push(placeholder);
+  renderMessages();
+
+  // Show thinking indicator
+  const msgEls = document.querySelectorAll('.msg.assistant');
+  const lastMsgEl = msgEls[msgEls.length - 1];
+  if (lastMsgEl) {
+    const bubble = lastMsgEl.querySelector('.msg-bubble');
+    bubble.innerHTML = `<div class="thinking"><div class="thinking-dots"><span></span><span></span><span></span></div> Thinking…</div>`;
+  }
+
+  // Build system prompt
+  const memory = localStorage.getItem('claude_memory') || '';
+  const convSystem = document.getElementById('convSystemPrompt').value.trim();
+  let systemParts = [];
+  if (memory.trim()) systemParts.push(memory.trim());
+  if (convSystem) systemParts.push(convSystem);
+  const systemPrompt = systemParts.join('\n\n');
+
+  // Build messages (exclude the empty placeholder)
+  const apiMessages = conv.messages
+    .filter(m => !(m.role === 'assistant' && m.content === ''))
+    .map(m => ({ role: m.role, content: m.content }));
+
+  let fullText = '';
+
+  try {
+    const body = {
+      model: conv.model || 'claude-sonnet-4-6',
+      max_tokens: 4096,
+      stream: true,
+      messages: apiMessages
+    };
+    if (systemPrompt) body.system = systemPrompt;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-calls': 'true'
+      },
+      body: JSON.stringify(body),
+      signal: abortController.signal
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `API error ${res.status}`);
+    }
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const evt = JSON.parse(data);
+          if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+            fullText += evt.delta.text;
+            // Live update
+            const msgEls2 = document.querySelectorAll('.msg.assistant');
+            const last = msgEls2[msgEls2.length - 1];
+            if (last) {
+              const bubble = last.querySelector('.msg-bubble');
+              bubble.innerHTML = renderMarkdown(fullText) + '<span class="cursor"></span>';
+              scrollToBottom(false);
+            }
+          }
+        } catch (_) {}
+      }
+    }
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      fullText = fullText || '[Generation stopped]';
+    } else {
+      fullText = `⚠️ Error: ${err.message}`;
+      showToast(err.message, 'err');
+    }
+  }
+
+  // Finalize
+  placeholder.content = fullText;
+  conv.updatedAt = Date.now();
+  saveState();
+  renderMessages();
+
+  isGenerating = false;
+  abortController = null;
+  setSendBtn(false);
+  renderConvList();
+}
+
+function stopGeneration() {
+  if (abortController) abortController.abort();
+}
+
+function setSendBtn(generating) {
+  const btn = document.getElementById('sendBtn');
+  btn.innerHTML = generating ? '■' : '↑';
+  btn.className = 'send-btn' + (generating ? ' stop' : '');
+}
+
+// ═══════════════════════════════════════════════════
+// Message actions
+// ═══════════════════════════════════════════════════
+function copyMsg(idx) {
+  const conv = getCurrentConv();
+  if (!conv) return;
+  navigator.clipboard.writeText(conv.messages[idx].content)
+    .then(() => showToast('Copied!', 'ok'));
+}
+
+function editMsg(idx) {
+  const conv = getCurrentConv();
+  if (!conv) return;
+  const msg = conv.messages[idx];
+  const input = document.getElementById('msgInput');
+  input.value = msg.content;
+  autoResize(input);
+  input.focus();
+  // Remove this message and all after it
+  conv.messages = conv.messages.slice(0, idx);
+  saveState();
+  renderMessages();
+}
+
+// ═══════════════════════════════════════════════════
+// Templates
+// ═══════════════════════════════════════════════════
+function useTemplate(key) {
+  if (!currentId) newConversation();
+  const tpl = TEMPLATES[key] || '';
+  const input = document.getElementById('msgInput');
+  if (key === 'general') {
+    input.value = '';
+  } else {
+    input.value = tpl;
+  }
+  autoResize(input);
+  input.focus();
+  // Place cursor at [TOPIC] or end
+  const pos = input.value.indexOf('[TOPIC]');
+  if (pos !== -1) {
+    input.setSelectionRange(pos, pos + 7);
+  } else {
+    const pos2 = input.value.indexOf('[TITLE]');
+    if (pos2 !== -1) input.setSelectionRange(pos2, pos2 + 7);
+  }
+}
+
+function focusInput() {
+  if (!currentId) newConversation();
+  document.getElementById('msgInput').focus();
+}
+
+// ═══════════════════════════════════════════════════
+// Memory
+// ═══════════════════════════════════════════════════
+function saveMemory() {
+  const val = document.getElementById('memoryText').value;
+  localStorage.setItem('claude_memory', val);
+  showToast('Memory saved!', 'ok');
+}
+
+function openMemoryPanel() {
+  if (!memoryPanelOpen) toggleMemoryPanel();
+}
+
+function toggleMemoryPanel() {
+  memoryPanelOpen = !memoryPanelOpen;
+  const panel = document.getElementById('memoryPanel');
+  const btn = document.getElementById('memoryBtn');
+  panel.classList.toggle('collapsed', !memoryPanelOpen);
+  btn.classList.toggle('active', memoryPanelOpen);
+}
+
+// ═══════════════════════════════════════════════════
+// Sidebar
+// ═══════════════════════════════════════════════════
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('collapsed', !sidebarOpen);
+}
+
+// ═══════════════════════════════════════════════════
+// API key
+// ═══════════════════════════════════════════════════
+function openApiModal() {
+  document.getElementById('apiKeyInput').value = localStorage.getItem('claude_api_key') || '';
+  document.getElementById('apiModal').classList.add('open');
+  setTimeout(() => document.getElementById('apiKeyInput').focus(), 80);
+}
+function closeApiModal() {
+  document.getElementById('apiModal').classList.remove('open');
+}
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k.startsWith('sk-ant-')) { showToast('Key should start with sk-ant-…', 'err'); return; }
+  localStorage.setItem('claude_api_key', k);
+  updateApiDot();
+  closeApiModal();
+  showToast('API key saved!', 'ok');
+}
+function updateApiDot() {
+  const el = document.getElementById('apiDot');
+  el.classList.toggle('connected', !!localStorage.getItem('claude_api_key'));
+}
+document.getElementById('apiModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeApiModal(); });
+
+// ═══════════════════════════════════════════════════
+// Export
+// ═══════════════════════════════════════════════════
+function exportAll() {
+  const data = JSON.stringify(conversations, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'claude_workspace_export.json'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported!', 'ok');
+}
+
+// ═══════════════════════════════════════════════════
+// Input helpers
+// ═══════════════════════════════════════════════════
+function handleKey(e) {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+    e.preventDefault();
+    handleSend();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+}
+
+// ═══════════════════════════════════════════════════
+// Markdown renderer
+// ═══════════════════════════════════════════════════
+function renderMarkdown(text) {
+  if (!text) return '';
+
+  // Escape HTML first (except we'll re-add allowed tags)
+  let t = text;
+
+  // Code blocks (must do first)
+  const codeBlocks = [];
+  t = t.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre><code class="lang-${escHtml(lang)}">${escHtml(code.trim())}</code></pre>`);
+    return `\x00CB${idx}\x00`;
+  });
+
+  // Inline code
+  const inlineCodes = [];
+  t = t.replace(/`([^`\n]+)`/g, (_, code) => {
+    const idx = inlineCodes.length;
+    inlineCodes.push(`<code>${escHtml(code)}</code>`);
+    return `\x00IC${idx}\x00`;
+  });
+
+  // Escape remaining HTML
+  t = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  // Headers
+  t = t.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
+  t = t.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  t = t.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  t = t.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+
+  // HR
+  t = t.replace(/^---+$/gm, '<hr>');
+
+  // Bold + italic combo
+  t = t.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+  // Bold
+  t = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  // Italic
+  t = t.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  // Bold underscore
+  t = t.replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
+  // Italic underscore
+  t = t.replace(/_([^_\n]+)_/g, '<em>$1</em>');
+
+  // Blockquote
+  t = t.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+
+  // Unordered lists
+  t = t.replace(/^[\-\*] (.+)$/gm, '<li>$1</li>');
+  // Ordered lists
+  t = t.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+  // Wrap consecutive <li>
+  t = t.replace(/((<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
+
+  // Links
+  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+  // Paragraphs: split on double newlines
+  const parts = t.split(/\n{2,}/);
+  t = parts.map(p => {
+    p = p.trim();
+    if (!p) return '';
+    // Don't wrap block elements
+    if (/^<(h[1-6]|ul|ol|li|blockquote|hr|pre)/.test(p)) return p;
+    // Single newlines within paragraph → <br>
+    return '<p>' + p.replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+
+  // Restore code blocks
+  codeBlocks.forEach((cb, i) => { t = t.replace(`\x00CB${i}\x00`, cb); });
+  inlineCodes.forEach((ic, i) => { t = t.replace(`\x00IC${i}\x00`, ic); });
+
+  return t;
+}
+
+// ═══════════════════════════════════════════════════
+// Toast
+// ═══════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 2600);
+}
+
+// ═══════════════════════════════════════════════════
+// Utils
+// ═══════════════════════════════════════════════════
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeApiModal();
+  // Cmd+N = new chat
+  if ((e.metaKey || e.ctrlKey) && e.key === 'n') { e.preventDefault(); newConversation(); }
+});
+</script>
+</body>
+</html>
